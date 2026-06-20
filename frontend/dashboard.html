@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Dashboard</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif;
+             margin: 0; 
+             padding: 0; 
+             background: #eef2ff; }
+        header { 
+            background: #4b76ff; 
+            color: white; 
+            padding: 16px; 
+            text-align: center; }
+        main { max-width: 800px; 
+            margin: 24px auto; 
+            padding: 16px; }
+        .info { display: flex; 
+            gap: 12px; 
+            flex-wrap: 
+            wrap; margin-bottom: 16px; }
+        .box { background: white; 
+            padding: 14px; 
+            border-radius: 8px; 
+            box-shadow: 0 1px 5px rgba(0,0,0,0.1); 
+            flex: 1; min-width: 180px; }
+        .box h2 { margin: 0 0 8px; 
+            font-size: 14px; 
+            color: #4b5563; }
+        .box p { margin: 0; 
+            font-size: 20px; 
+            font-weight: bold; }
+        .alert { background: white; 
+            padding: 12px; 
+            border-radius: 8px; 
+            margin-bottom: 12px; 
+            border-left: 4px solid #ef4444; }
+        .alert h3 { 
+            margin: 0 0 6px; 
+            font-size: 16px; }
+        .alert p { margin: 0; 
+            color: #475569; }
+        .empty { background: white; 
+            padding: 16px; 
+            border-radius: 8px; 
+            text-align: center; 
+            color: #6b7280; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>IoT Alert Dashboard</h1>
+    </header>
+    <main>
+        <div class="info">
+            <div class="box">
+                <h2>Last update</h2>
+                <p id="last-update">--</p>
+            </div>
+            <div class="box">
+                <h2>Alerts</h2>
+                <p id="alert-count">0</p>
+            </div>
+            <div class="box">
+                <h2>Status</h2>
+                <p id="fetch-status">Waiting</p>
+            </div>
+        </div>
+
+        <div id="alerts"></div>
+        <div id="empty" class="empty" style="display: none;">No active threshold violations.</div>
+    </main>
+
+    <script>
+        const url = 'http://localhost:8000/alerts';
+        const lastUpdate = document.getElementById('last-update');
+        const alertCount = document.getElementById('alert-count');
+        const fetchStatus = document.getElementById('fetch-status');
+        const alertsDiv = document.getElementById('alerts');
+        const emptyDiv = document.getElementById('empty');
+
+        function showAlerts(alerts) {
+            alertsDiv.innerHTML = '';
+            if (!alerts.length) {
+                emptyDiv.style.display = 'block';
+                return;
+            }
+            emptyDiv.style.display = 'none';
+            alerts.forEach(a => {
+                const item = document.createElement('div');
+                item.className = 'alert';
+                item.innerHTML = `<h3>Device ${a.device_id}</h3><p>${a.message}</p><p>Temp: ${a.value} at ${a.time}</p>`;
+                alertsDiv.appendChild(item);
+            });
+        }
+
+        async function loadAlerts() {
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('Fetch failed');
+                const data = await res.json();
+                const list = data.threshold_violations || [];
+                alertCount.textContent = list.length;
+                fetchStatus.textContent = 'OK';
+                lastUpdate.textContent = new Date().toLocaleTimeString();
+                showAlerts(list);
+            } catch (err) {
+                fetchStatus.textContent = 'Error';
+                alertCount.textContent = '0';
+                alertsDiv.innerHTML = '';
+                emptyDiv.style.display = 'block';
+            }
+        }
+
+        loadAlerts();
+        setInterval(loadAlerts, 5000);
+    </script>
+</body>
+</html>
